@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Polish Kit"
+  short_description: "Refine UI flows and test them on mobile and web"
+  default_prompt: "Use $ui-polish-kit to improve this flow, preserve its design language, and verify the result."

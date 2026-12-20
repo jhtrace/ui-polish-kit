@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Field notes · UI Polish Kit</title>
+<style>
+:root {color-scheme:light dark; --bg:#f4f6fa; --ink:#152139; --muted:#475973; --line:#cad4e1;
+  --tint:#164ca2; --surface:#fff; --wash:rgba(255,255,255,.87); --active:#dceaff; --on:#123669;
+  font:100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink)}
+@media(prefers-color-scheme:dark){
+  :root {--bg:#101622; --ink:#f1f6ff; --muted:#b4c1d5; --line:#36445a;
+    --tint:#adcfff; --surface:#222e40; --wash:rgba(34,46,64,.91); --active:#344b6b; --on:#f5f9ff}
+}
+*{box-sizing:border-box}
+body {margin:auto; max-width:36rem; padding-top:max(24px,env(safe-area-inset-top));
+  padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right));
+  padding-bottom:max(24px,env(safe-area-inset-bottom))}
+header,li {display:flex;align-items:center;justify-content:space-between;gap:16px}
+header {flex-wrap:wrap; gap:8px}
+h1 {font-size:1.75rem;line-height:1.25;letter-spacing:-.04em;margin:0}
+button {font:inherit;font-weight:600;cursor:pointer;border:0;color:var(--tint);background:none;
+  min-block-size:48px;min-inline-size:48px;padding:8px;border-radius:16px;overflow-wrap:anywhere}
+button:focus-visible {outline:3px solid var(--tint);outline-offset:3px}
+#solid {font-size:.875rem;display:flex;align-items:center;gap:8px}
+#solid::before {content:"";width:14px;height:14px;border:2px solid;border-radius:50%}
+#solid[aria-pressed=true]::before {background:currentColor;box-shadow:inset 0 0 0 3px var(--bg)}
+.switch {position:relative;isolation:isolate;
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0;padding:8px;
+  background:var(--surface);border-radius:24px;box-shadow:0 4px 24px #051d4414,0 0 0 1px #637cad24}
+@supports ((-webkit-backdrop-filter:blur(12px)) or (backdrop-filter:blur(12px))){
+  .switch:not(.solid) {background:var(--wash);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+}
+.switch::before {content:"";position:absolute;inset-block:8px;inset-inline-start:8px;z-index:-1;pointer-events:none;
+  width:calc(50% - 12px);border-radius:16px;background:var(--active);transition:transform 150ms ease-out}
+.switch.saved::before {transform:translateX(calc(100% + 8px))}
+.switch button {color:var(--ink)}
+.switch button[aria-pressed=true] {color:var(--on);font-weight:750}
+.switch button span {display:inline-block; transition:transform 180ms ease-out}
+.switch button[aria-pressed=true] span::before {content:"";display:inline-block;width:8px;height:4px;
+ border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-4px) rotate(-45deg);margin-right:8px}
+.switch button:active span {transform:scale(.97);transition-duration:90ms}
+p {color:var(--muted);margin:0;font-size:.875rem}
+ol {list-style:none;margin:0;padding:0}
+li {padding:24px 0; border-bottom:1px solid var(--line);scroll-margin-top:calc(env(safe-area-inset-top) + 100px)}
+li > div {min-width:0;overflow-wrap:anywhere}
+li strong {font-size:1.125rem;line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}
+li p {margin-top:4px}
+li button {display:grid;place-items:center;flex:none}
+svg {width:22px;height:22px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;fill:none}
+[aria-pressed=true] svg {fill:currentColor}
+@media(prefers-reduced-motion:reduce){
+  .switch::before,.switch button span {transition:none}
+  .switch button:active span {transform:none}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  .switch:not(.solid) {background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .switch {border:1px solid}
+}
+@media(forced-colors:active){
+  .switch::before {display:none}
+  [aria-pressed=true] {outline:2px solid Highlight;text-decoration:underline}
+}
+@media(min-width:320px) and (min-height:460px){.switch {position:sticky;top:calc(env(safe-area-inset-top) + 8px)}}
+</style>
+</head>
+<body>
+<header><h1>Field notes</h1><button id="solid" aria-pressed="false">Solid bar</button></header>
+<div role="group" class="switch" aria-label="Filter notes">
+  <button aria-pressed="true"><span>All notes</span></button>
+  <button aria-pressed="false"><span>Saved</span></button>
+</div>
+<p role="status" aria-atomic="true"></p>
+<ol aria-label="Notes"></ol>
+<script>
+const notes = [
+  ['Dawn at the pier','Waterfront',true],['A hidden courtyard','Old Town',false],
+  ['Rooftop gardens','West End',true],['Quiet reading rooms','Library district',false],
+  ['Rain on the canal','North bank',false],['Night market','Station square',true],
+  ['Cedar trail','Hillside',false],['Blue hour','Harbor bridge',false],
+  ['Saturday ceramics','Studio quarter',false],['Garden café','The park',false],
+  ['Wind in the reeds','Estuary',true],['Last train home','Central station',false]
+]
+const bar = document.querySelector('.switch')
+const filters = [...bar.querySelectorAll('button')]
+const solid = document.querySelector('#solid')
+const list = document.querySelector('ol')
+const statusEl = document.querySelector('[role=status]')
+let savedOnly = false
+solid.onclick = () => solid.setAttribute('aria-pressed', String(bar.classList.toggle('solid')))
+function update() {
+  const count = list.childElementCount
+  statusEl.textContent = count ? count + (count === 1 ? ' note' : ' notes') : 'No saved notes. Choose All notes to save one.'
+}
+function show(saved) {
+  savedOnly = saved
+  bar.classList.toggle('saved', saved)
+  filters.forEach((el,i) => el.setAttribute('aria-pressed', String(Boolean(i) === saved)))
+  list.replaceChildren()
+  for (const item of notes) {
+    if (saved && !item[2]) continue
+    const row = document.createElement('li')
+    row.innerHTML = '<div><strong></strong><p></p></div><button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></button>'
+    row.querySelector('strong').textContent = item[0]
+    row.querySelector('p').textContent = item[1]
+    const button = row.querySelector('button')
+    button.setAttribute('aria-label','Save '+item[0])
+    button.setAttribute('aria-pressed',String(item[2]))
+    button.onclick = () => {
+      item[2] = !item[2]
+      button.setAttribute('aria-pressed',String(item[2]))
+      if (savedOnly) {
+        const next = row.nextElementSibling || row.previousElementSibling
+        row.remove()
+        const target = next ? next.querySelector('button') : filters[1]
+        target.focus({preventScroll:true})
+        if (next) next.scrollIntoView({block:'nearest'})
+      }
+      update()
+    }
+    list.appendChild(row)
+  }
+  update()
+}
+filters.forEach((el,i) => el.onclick = () => {show(Boolean(i)); window.scrollTo(0,0)})
+show(false)
+</script>
+</body>
+</html>
